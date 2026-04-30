@@ -1,0 +1,50 @@
+name: Crashlytics Autofix
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # Daily at 7 AM UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run — analyse crashes but do not open PRs"
+        type: boolean
+        default: false
+
+concurrency:
+  group: crashlytics-autofix
+  cancel-in-progress: true
+
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # needed to push fix branches
+      pull-requests: write  # needed to open PRs
+    steps:
+      # fetch-depth: 0 is required so git rev-list can compare with the remote branch
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: your-org/crashlytics-autofix@v1
+        with:
+          # ── Required ────────────────────────────────────────────────────
+          gcp_project_id:       ${{ vars.GCP_PROJECT_ID }}
+          bigquery_table:       ${{ vars.BIGQUERY_TABLE }}   # e.g. com_myapp_ios
+          gcp_credentials_json: ${{ secrets.GCP_SA_KEY }}
+          claude_token:         ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token:         ${{ secrets.GITHUB_TOKEN }}
+
+          # ── Platform ────────────────────────────────────────────────────
+          platform:   ios          # ios | android | react-native
+          bundle_id:  ${{ vars.BUNDLE_ID }}  # optional: enables Firebase Console deep links
+
+          # ── Tuning (all optional) ────────────────────────────────────────
+          max_issues:      5
+          lookback_hours:  24
+          min_confidence:  MEDIUM   # HIGH | MEDIUM | LOW
+          default_branch:  main
+          claude_timeout:  300      # seconds per crash
+
+          # ── Dry run ──────────────────────────────────────────────────────
+          dry_run: ${{ inputs.dry_run || false }}
