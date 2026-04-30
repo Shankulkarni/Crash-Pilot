@@ -1,0 +1,176 @@
+name: 'Crashlytics Autofix'
+description: 'Fetch Firebase Crashlytics crashes from BigQuery and open AI-generated fix PRs using Claude Code'
+author: 'crashlytics-autofix'
+
+branding:
+  icon: 'zap'
+  color: 'red'
+
+inputs:
+  # ── Required ──────────────────────────────────────────────────────────────
+  gcp_project_id:
+    description: 'Google Cloud project ID that owns the BigQuery dataset'
+    required: true
+
+  bigquery_table:
+    description: >
+      BigQuery table name for the Crashlytics export.
+      Derived from your app bundle/package ID with dots replaced by underscores.
+      Examples: com_myapp_ios, com_mycompany_myapp_android
+    required: true
+
+  gcp_credentials_json:
+    description: >
+      Google Cloud service account credentials JSON.
+      The service account needs roles: bigquery.dataViewer and bigquery.jobUser.
+    required: true
+
+  claude_token:
+    description: 'Anthropic Claude Code OAuth token (CLAUDE_CODE_OAUTH_TOKEN)'
+    required: true
+
+  github_token:
+    description: >
+      GitHub token with contents:write and pull-requests:write permissions.
+      Use secrets.GITHUB_TOKEN or a PAT.
+    required: true
+
+  # ── Optional — BigQuery ───────────────────────────────────────────────────
+  bigquery_dataset:
+    description: 'BigQuery dataset name (auto-created by Firebase)'
+    required: false
+    default: 'firebase_crashlytics'
+
+  lookback_hours:
+    description: 'Hours to look back when fetching new and regressed crashes'
+    required: false
+    default: '24'
+
+  max_issues:
+    description: 'Maximum number of crash issues to process per run (keep low to control costs)'
+    required: false
+    default: '5'
+
+  # ── Optional — Platform ───────────────────────────────────────────────────
+  platform:
+    description: 'App platform: ios | android | react-native'
+    required: false
+    default: 'ios'
+
+  bundle_id:
+    description: >
+      App bundle ID or package name (e.g. com.mycompany.myapp).
+      Used to generate Firebase Console deep links in PR descriptions.
+      Optional — omit to skip the deep link.
+    required: false
+    default: ''
+
+  # ── Optional — PR behaviour ───────────────────────────────────────────────
+  min_confidence:
+    description: >
+      Minimum Claude confidence level required to open a PR.
+      HIGH: only open PRs when Claude is very certain.
+      MEDIUM: open PRs for HIGH and MEDIUM confidence fixes (recommended).
+      LOW: open PRs for all fixes including uncertain ones.
+    required: false
+    default: 'MEDIUM'
+
+  default_branch:
+    description: 'Base branch that fix branches are created from and PRs target'
+    required: false
+    default: 'main'
+
+  pr_label:
+    description: 'Label applied to all generated PRs (created automatically if missing)'
+    required: false
+    default: 'crashlytics-autofix'
+
+  dry_run:
+    description: 'If true, Claude analyses crashes and reports confidence but does not open PRs'
+    required: false
+    default: 'false'
+
+  allow_new_files:
+    description: >
+      If true, Claude may create new source files (uses git add -A with denylist).
+      If false (default), only pre-existing tracked files can be modified.
+    required: false
+    default: 'false'
+
+  # ── Optional — Claude ─────────────────────────────────────────────────────
+  claude_timeout:
+    description: 'Timeout in seconds for the Claude CLI call per crash issue'
+    required: false
+    default: '300'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Ensure gettext (envsubst) is available
+      shell: bash
+      run: |
+        if ! command -v envsubst &>/dev/null; then
+          sudo apt-get install -y gettext-base || true
+        fi
+
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install Python dependencies
+      shell: bash
+      run: pip install google-cloud-bigquery google-auth
+
+    - name: Authenticate to Google Cloud
+      uses: google-github-actions/auth@v2
+      with:
+        credentials_json: ${{ inputs.gcp_credentials_json }}
+
+    - name: Fetch Crashlytics issues from BigQuery
+      id: fetch
+      shell: bash
+      env:
+        GCP_PROJECT_ID: ${{ inputs.gcp_project_id }}
+        BIGQUERY_DATASET: ${{ inputs.bigquery_dataset }}
+        BIGQUERY_TABLE: ${{ inputs.bigquery_table }}
+        PLATFORM: ${{ inputs.platform }}
+        LOOKBACK_HOURS: ${{ inputs.lookback_hours }}
+        MAX_ISSUES: ${{ inputs.max_issues }}
+      run: python ${{ github.action_path }}/scripts/fetch-crashlytics.py
+
+    - name: Report zero issues
+      if: steps.fetch.outputs.issue_count == '0'
+      shell: bash
+      run: |
+        echo "::notice::No crash issues found in the last ${{ inputs.lookback_hours }} hours. Nothing to fix."
+
+    - name: Setup Node
+      if: steps.fetch.outputs.issue_count != '0'
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Install Claude Code CLI
+      if: steps.fetch.outputs.issue_count != '0'
+      shell: bash
+      run: npm install -g @anthropic-ai/claude-code
+
+    - name: Process crash issues and open PRs
+      if: steps.fetch.outputs.issue_count != '0'
+      shell: bash
+      env:
+        CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.claude_token }}
+        GH_TOKEN: ${{ inputs.github_token }}
+        CRASH_JSON: crash_issues.json
+        GCP_PROJECT_ID: ${{ inputs.gcp_project_id }}
+        PLATFORM: ${{ inputs.platform }}
+        BUNDLE_ID: ${{ inputs.bundle_id }}
+        PR_LABEL: ${{ inputs.pr_label }}
+        DEFAULT_BRANCH: ${{ inputs.default_branch }}
+        CLAUDE_TIMEOUT: ${{ inputs.claude_timeout }}
+        MIN_CONFIDENCE: ${{ inputs.min_confidence }}
+        DRY_RUN: ${{ inputs.dry_run }}
+        ALLOW_NEW_FILES: ${{ inputs.allow_new_files }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash ${{ github.action_path }}/scripts/process-crashes.sh
