@@ -1,0 +1,68 @@
+You are analyzing a Firebase Crashlytics crash report for a $PLATFORM mobile application.
+
+## Crash Details
+
+| Field | Value |
+|-------|-------|
+| Issue ID | $ISSUE_ID |
+| Type | $ISSUE_TYPE |
+| Events (last 24h) | $ISSUE_EVENT_COUNT |
+| Users affected | $ISSUE_USER_COUNT |
+| Blame Frame | $ISSUE_BLAME_FRAME |
+
+### Stack Trace
+```
+$ISSUE_STACK_TRACE
+```
+
+## Instructions
+
+1. **Locate the crash site.** Use the blame frame and stack trace to identify which source
+   files in this codebase are involved. Use Read, Glob, and Grep to find and read them.
+
+2. **Understand the code path.** Read the relevant files and trace the execution path that
+   leads to this crash. Read any callers, delegates, or dependencies that are relevant.
+
+3. **Determine the root cause.** Be specific — identify the exact line and the condition
+   that triggers the crash.
+
+4. **Fix it if you are confident.** Make the minimal, targeted code change that prevents
+   the crash. Follow existing patterns in the file. Do not refactor, rename, or improve
+   code beyond what is strictly needed to prevent the crash.
+
+5. **Do not guess.** If you cannot find the crash site, or the fix requires runtime state
+   you cannot observe from source alone, do not make changes.
+
+6. **Check CLAUDE.md.** If a CLAUDE.md file exists at the repo root, follow any
+   project-specific coding conventions listed there.
+
+## Required Output
+
+After completing your analysis, you MUST write a file at /tmp/fix_summary.md.
+Use EXACTLY this format — the automated pipeline parses it:
+
+```
+## Root Cause
+<One paragraph describing the exact cause of the crash.>
+
+## Changes Made
+<Bulleted list of files changed and what was changed. Empty if no changes were made.>
+
+## Risks
+<Any concerns about this fix — edge cases, untested paths, or related code that may need review.>
+
+## Confidence: HIGH|MEDIUM|LOW|SKIP
+```
+
+Confidence level definitions:
+- **HIGH**: You found the exact crash site, the root cause is clear, and the fix is unambiguous with no meaningful risk of regression.
+- **MEDIUM**: You understand the likely root cause and made a reasonable fix, but there is some uncertainty — the crash path is complex, or the fix makes an assumption about runtime state.
+- **LOW**: You found something that might be related but cannot confidently trace the crash to a specific root cause, or the fix is speculative.
+- **SKIP**: Do not attempt a fix. Use this when:
+  - The crash originates in a third-party library you cannot modify
+  - The crash requires runtime data (server response, device state) to reproduce
+  - The stack trace points entirely to OS/system frames with no app code
+  - The blame frame does not match any source file in the codebase
+  - Fixing this issue requires changes that are too risky to automate
+
+If confidence is LOW or SKIP, still write /tmp/fix_summary.md but make no code changes.

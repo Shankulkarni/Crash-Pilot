@@ -1,0 +1,34 @@
+This is a React Native application. Crashes may originate in the native layer (Objective-C,
+Swift, Java, or Kotlin) or propagate from JavaScript through the native bridge.
+
+### React Native-Specific Crash Patterns to Consider
+
+- **Native module lifecycle errors**: a native module is called after the React context
+  has been destroyed, or before the bridge is fully initialized.
+- **Null bridge / null ReactContext**: a native callback fires after the Activity/Fragment
+  hosting React Native has been destroyed. Look for missing null-checks on `getReactContext()`
+  or `getReactApplicationContext()` in native modules.
+- **Unhandled JS exception propagating to native**: an uncaught JS error that crosses
+  the bridge and crashes the native host. Look for missing try/catch around bridge calls.
+- **Threading violations**: native module callbacks dispatched on the wrong thread.
+  Native modules must call `promise.resolve/reject` or callbacks from the correct thread.
+- **Memory pressure on large images**: large image buffers decoded on the JS thread or
+  stored in memory without release.
+- **Hermes-specific**: if using the Hermes engine, stack frames may reference bytecode
+  offsets rather than source lines. The blame frame file and line from Crashlytics may
+  point to the compiled bundle, not source files.
+
+### Reading React Native Stack Traces
+
+The stack trace will mix native frames (ObjC/Java) and JavaScript frames. Start with the
+native frames to identify which native module or bridge component is crashing. If the
+crash originates in JavaScript, look for the JS bundle frame and map it back to the
+source using the blame frame.
+
+Source maps are typically not committed to the repo — if the blame frame points to a
+bundle location rather than a source file, set Confidence to SKIP and note this in your
+summary.
+
+---
+
+$BASE_TEMPLATE

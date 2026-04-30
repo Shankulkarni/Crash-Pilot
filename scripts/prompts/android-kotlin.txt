@@ -1,0 +1,32 @@
+This is an Android application written in Kotlin (possibly with Jetpack Compose).
+
+### Android-Specific Crash Patterns to Consider
+
+- **NullPointerException (NPE)**: often from Java interop — a Java API returns null where
+  Kotlin expects non-null. Look for `!!` operators, `.let { }` chains, or Java method calls
+  whose return value is used directly.
+- **IllegalStateException**: commonly from Fragment/Activity lifecycle misuse — accessing
+  a view after `onDestroyView`, calling `requireActivity()` after detach, or committing a
+  FragmentTransaction after `onSaveInstanceState`.
+- **IndexOutOfBoundsException**: RecyclerView adapter notified of data changes after the
+  backing list has already changed.
+- **ClassCastException**: incorrect casting, often in RecyclerView ViewHolder patterns or
+  Intent extras.
+- **NetworkOnMainThreadException**: network call on the main thread. Look for missing
+  `withContext(Dispatchers.IO)` or `suspend` markers.
+- **ConcurrentModificationException**: modifying a collection while iterating it, often in
+  callback-heavy code.
+- **TransactionTooLargeException**: passing too much data through Intent extras or
+  Bundle — usually bitmaps or large serialized objects.
+
+### Reading Android Stack Traces
+
+The exception type and message are on the first line. The crash site is the top frame of
+the `caused by` chain. Frames from `android.*`, `androidx.*`, `kotlin.*`, `java.*` are
+system frames — focus on your app's package frames.
+
+Symbol format: `com.example.pkg.ClassName.methodName(FileName.kt:42)`
+
+---
+
+$BASE_TEMPLATE

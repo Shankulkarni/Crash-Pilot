@@ -1,0 +1,27 @@
+This is an iOS application written in Swift (possibly SwiftUI or UIKit).
+
+### iOS-Specific Crash Patterns to Consider
+
+- **Force-unwrap on nil** (`!` operator): the most common iOS crash. Look for `!` on
+  Optionals that can be nil at runtime — model properties, dictionary lookups, type casts.
+- **Index out of bounds**: array subscript with an index that can exceed count, especially
+  in UITableView/UICollectionView data source methods.
+- **Main thread violations**: UIKit/SwiftUI mutations triggered from a background thread.
+  Look for `DispatchQueue.global` or `async` closures that update UI without `DispatchQueue.main.async`.
+- **Deallocated delegate/weak reference**: a delegate or callback fires after the owning
+  object has been released. Look for unowned references or missing `[weak self]`.
+- **Unbalanced begin/endUpdates or batch updates**: in table/collection views.
+- **SwiftUI state mutation during view update**: mutating `@State` or `@ObservedObject`
+  inside `body` or `onAppear` synchronously.
+
+### Reading iOS Stack Traces
+
+The crashed thread is the one listed in the stack trace. Frames from UIKit, SwiftUI,
+Foundation, libdispatch, and libswift* are system frames — focus on frames from your
+app's module. The blame frame is the first app frame in the trace.
+
+Symbol format: `TypeName.methodName(_:param:) -> ReturnType`
+
+---
+
+$BASE_TEMPLATE
