@@ -104,9 +104,10 @@ In your repo → **Settings** → **Secrets and variables** → **Actions**:
 |---|---|---|
 | `GCP_SA_KEY` | Secret | Contents of `key.json` |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Secret | Claude Code OAuth token |
-| `GCP_PROJECT_ID` | Variable | Your Google Cloud project ID |
 | `BIGQUERY_TABLE` | Variable | Your BigQuery table name |
 | `BUNDLE_ID` | Variable | (Optional) Your app bundle ID |
+
+> The Google Cloud project ID is extracted automatically from `GCP_SA_KEY` — no separate variable needed.
 
 ## Setup
 
@@ -115,9 +116,8 @@ Copy [`examples/workflow.yml`](examples/workflow.yml) to `.github/workflows/cras
 ```yaml
 - uses: your-org/crashlytics-autofix@v1
   with:
-    gcp_project_id:       ${{ vars.GCP_PROJECT_ID }}
     bigquery_table:       ${{ vars.BIGQUERY_TABLE }}
-    gcp_credentials_json: ${{ secrets.GCP_SA_KEY }}
+    gcp_credentials_json: ${{ secrets.GCP_SA_KEY }}   # project_id extracted automatically
     claude_token:         ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
     github_token:         ${{ secrets.GITHUB_TOKEN }}
     platform:             ios
@@ -134,9 +134,8 @@ Copy [`examples/workflow.yml`](examples/workflow.yml) to `.github/workflows/cras
 
 | Input | Required | Default | Description |
 |---|---|---|---|
-| `gcp_project_id` | Yes | — | Google Cloud project ID |
 | `bigquery_table` | Yes | — | BigQuery table name (e.g. `com_myapp_ios`) |
-| `gcp_credentials_json` | Yes | — | Service account credentials JSON |
+| `gcp_credentials_json` | Yes | — | Service account credentials JSON — `project_id` is extracted automatically |
 | `claude_token` | Yes | — | Claude Code OAuth token |
 | `github_token` | Yes | — | GitHub token (`secrets.GITHUB_TOKEN`) |
 | `bigquery_dataset` | No | `firebase_crashlytics` | BigQuery dataset name |

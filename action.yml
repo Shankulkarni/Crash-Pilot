@@ -8,10 +8,6 @@ branding:
 
 inputs:
   # ── Required ──────────────────────────────────────────────────────────────
-  gcp_project_id:
-    description: 'Google Cloud project ID that owns the BigQuery dataset'
-    required: true
-
   bigquery_table:
     description: >
       BigQuery table name for the Crashlytics export.
@@ -127,11 +123,24 @@ runs:
       with:
         credentials_json: ${{ inputs.gcp_credentials_json }}
 
+    - name: Resolve GCP project ID
+      id: resolve_project
+      shell: bash
+      env:
+        CREDENTIALS_JSON: ${{ inputs.gcp_credentials_json }}
+      run: |
+        PROJECT_ID=$(echo "$CREDENTIALS_JSON" | jq -r '.project_id')
+        if [ -z "$PROJECT_ID" ] || [ "$PROJECT_ID" = "null" ]; then
+          echo "::error::Could not extract project_id from gcp_credentials_json"
+          exit 1
+        fi
+        echo "project_id=$PROJECT_ID" >> "$GITHUB_OUTPUT"
+
     - name: Fetch Crashlytics issues from BigQuery
       id: fetch
       shell: bash
       env:
-        GCP_PROJECT_ID: ${{ inputs.gcp_project_id }}
+        GCP_PROJECT_ID: ${{ steps.resolve_project.outputs.project_id }}
         BIGQUERY_DATASET: ${{ inputs.bigquery_dataset }}
         BIGQUERY_TABLE: ${{ inputs.bigquery_table }}
         PLATFORM: ${{ inputs.platform }}
@@ -163,7 +172,7 @@ runs:
         CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.claude_token }}
         GH_TOKEN: ${{ inputs.github_token }}
         CRASH_JSON: crash_issues.json
-        GCP_PROJECT_ID: ${{ inputs.gcp_project_id }}
+        GCP_PROJECT_ID: ${{ steps.resolve_project.outputs.project_id }}
         PLATFORM: ${{ inputs.platform }}
         BUNDLE_ID: ${{ inputs.bundle_id }}
         PR_LABEL: ${{ inputs.pr_label }}

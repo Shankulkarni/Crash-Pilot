@@ -29,9 +29,8 @@ jobs:
       - uses: your-org/crashlytics-autofix@v1
         with:
           # ── Required ────────────────────────────────────────────────────
-          gcp_project_id:       ${{ vars.GCP_PROJECT_ID }}
           bigquery_table:       ${{ vars.BIGQUERY_TABLE }}   # e.g. com_myapp_ios
-          gcp_credentials_json: ${{ secrets.GCP_SA_KEY }}
+          gcp_credentials_json: ${{ secrets.GCP_SA_KEY }}   # project_id extracted automatically
           claude_token:         ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token:         ${{ secrets.GITHUB_TOKEN }}
 
