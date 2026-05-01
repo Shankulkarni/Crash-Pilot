@@ -1,4 +1,4 @@
-name: Crashlytics Autofix
+name: Crash Pilot
 
 on:
   schedule:
@@ -11,7 +11,7 @@ on:
         default: false
 
 concurrency:
-  group: crashlytics-autofix
+  group: crash-pilot
   cancel-in-progress: true
 
 jobs:
@@ -26,7 +26,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: your-org/crashlytics-autofix@v1
+      - uses: your-org/crash-pilot@v1
         with:
           # ── Required ────────────────────────────────────────────────────
           bigquery_table:       ${{ vars.BIGQUERY_TABLE }}   # e.g. com_myapp_ios

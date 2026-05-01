@@ -1,6 +1,6 @@
-name: 'Crashlytics Autofix'
-description: 'Fetch Firebase Crashlytics crashes from BigQuery and open AI-generated fix PRs using Claude Code'
-author: 'crashlytics-autofix'
+name: 'Crash Pilot'
+description: 'AI autopilot for Firebase Crashlytics — fetches crashes from BigQuery and opens fix PRs using Claude Code'
+author: 'crash-pilot'
 
 branding:
   icon: 'zap'
@@ -79,7 +79,7 @@ inputs:
   pr_label:
     description: 'Label applied to all generated PRs (created automatically if missing)'
     required: false
-    default: 'crashlytics-autofix'
+    default: 'crash-pilot'
 
   dry_run:
     description: 'If true, Claude analyses crashes and reports confidence but does not open PRs'

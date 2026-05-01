@@ -1,6 +1,6 @@
-# crashlytics-autofix
+# crash-pilot
 
-A GitHub Action that reads Firebase Crashlytics crashes from BigQuery, uses [Claude Code](https://claude.ai/code) to analyze and fix them, and opens a pull request for each fixable issue — with a confidence level so your team knows how much to trust the fix.
+AI autopilot for Firebase Crashlytics. Reads crashes from BigQuery, uses [Claude Code](https://claude.ai/code) to analyze and fix them, and opens a pull request for each fixable issue — with a confidence level so your team knows how much to trust the fix.
 
 ```
 Firebase Crashlytics
@@ -56,21 +56,21 @@ Firebase auto-creates the dataset `firebase_crashlytics` in your linked Google C
 
 ```bash
 # Create service account
-gcloud iam service-accounts create crashlytics-autofix \
-  --display-name "Crashlytics Autofix"
+gcloud iam service-accounts create crash-pilot \
+  --display-name "Crash Pilot"
 
 # Grant BigQuery read access
 gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
-  --member="serviceAccount:crashlytics-autofix@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
+  --member="serviceAccount:crash-pilot@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
   --role="roles/bigquery.dataViewer"
 
 gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
-  --member="serviceAccount:crashlytics-autofix@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
+  --member="serviceAccount:crash-pilot@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
   --role="roles/bigquery.jobUser"
 
 # Create and download a JSON key
 gcloud iam service-accounts keys create key.json \
-  --iam-account=crashlytics-autofix@YOUR_PROJECT_ID.iam.gserviceaccount.com
+  --iam-account=crash-pilot@YOUR_PROJECT_ID.iam.gserviceaccount.com
 ```
 
 ### 3. Find your BigQuery table name
@@ -111,10 +111,10 @@ In your repo → **Settings** → **Secrets and variables** → **Actions**:
 
 ## Setup
 
-Copy [`examples/workflow.yml`](examples/workflow.yml) to `.github/workflows/crashlytics-autofix.yml` in your repo and adjust the inputs:
+Copy [`examples/workflow.yml`](examples/workflow.yml) to `.github/workflows/crash-pilot.yml` in your repo and adjust the inputs:
 
 ```yaml
-- uses: your-org/crashlytics-autofix@v1
+- uses: your-org/crash-pilot@v1
   with:
     bigquery_table:       ${{ vars.BIGQUERY_TABLE }}
     gcp_credentials_json: ${{ secrets.GCP_SA_KEY }}   # project_id extracted automatically
@@ -145,7 +145,7 @@ Copy [`examples/workflow.yml`](examples/workflow.yml) to `.github/workflows/cras
 | `max_issues` | No | `5` | Max issues to process per run |
 | `min_confidence` | No | `MEDIUM` | Minimum confidence to open a PR: `HIGH` \| `MEDIUM` \| `LOW` |
 | `default_branch` | No | `main` | Base branch for fix branches and PRs |
-| `pr_label` | No | `crashlytics-autofix` | Label applied to generated PRs |
+| `pr_label` | No | `crash-pilot` | Label applied to generated PRs |
 | `claude_timeout` | No | `300` | Seconds before killing the Claude CLI per issue |
 | `dry_run` | No | `false` | Analyse crashes and print results but do not open PRs |
 | `allow_new_files` | No | `false` | Allow Claude to create new source files |
