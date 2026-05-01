@@ -55,7 +55,7 @@ Each daily run:
 |---|---|---|
 | ![iOS](https://img.shields.io/badge/iOS-Swift%20%2F%20SwiftUI-black?style=flat-square&logo=apple) | ✅ Supported | `threads[]` crashed thread frames |
 | ![Android](https://img.shields.io/badge/Android-Kotlin%20%2F%20Java-3DDC84?style=flat-square&logo=android) | ✅ Supported | `exceptions[].frames` |
-| ![React Native](https://img.shields.io/badge/React_Native-JS%20%2B%20Native-61DAFB?style=flat-square&logo=react) | ✅ Supported | Native layer frames (see [limitations](#-react-native)) |
+| ![React Native](https://img.shields.io/badge/React_Native-JS%20%2B%20Native-61DAFB?style=flat-square&logo=react) | ✅ Supported | Native frames + JS source files when readable (see [details](#%EF%B8%8F-react-native)) |
 | Flutter | 🔜 Coming soon | — |
 
 ---
@@ -209,10 +209,16 @@ Set `min_confidence: HIGH` for a conservative setup. `LOW` is not recommended fo
 
 ## ⚛️ React Native
 
-React Native stacks mix native (ObjC/Java/C++) and JavaScript frames. JavaScript frames point to compiled bundle locations, not source files.
+React Native stacks mix native (ObjC/Java/C++) and JavaScript frames. crash-pilot handles both layers:
 
-- ✅ Claude can fix crashes in native modules (`.m`, `.java`, `.kt`)
-- ❌ JS-layer crashes get `Confidence: SKIP` — source maps aren't in the repo
+| Crash Layer | Blame Frame Looks Like | Result |
+|---|---|---|
+| ✅ JS source | `src/screens/Home.tsx:42` | Claude reads the file and attempts a fix |
+| ✅ Native module | `MyModule.java:88`, `RCTCamera.m:34` | Claude reads the native file and fixes it |
+| ⛔ Compiled bundle | `index.android.bundle:1:234567` | `SKIP` — source maps not in repo |
+| ⛔ Hermes bytecode | `.hbc` file or very large column offset | `SKIP` — compiled binary |
+
+> 💡 **JS crashes are fixable** when your source files are readable from the blame frame. This works for apps that don't minify in CI, monorepos where the RN source is in the same repo, and any setup where the `.tsx`/`.ts`/`.js` path in the stack trace matches a real file in the codebase.
 
 ---
 
